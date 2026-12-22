@@ -8,8 +8,11 @@ cp -f /etc/postfix/master.cf.orig /etc/postfix/master.cf
 cp -f /etc/postfix/main.cf.orig /etc/postfix/main.cf
 
 # Postfix logs file
+chgrp anonaddy /data/postfix
+chmod g+s /data/postfix
 touch "${POSTFIX_LOG_PATH}"
-chown anonaddy:anonaddy "${POSTFIX_LOG_PATH}"
+chown root:anonaddy "${POSTFIX_LOG_PATH}"
+chmod 0640 "${POSTFIX_LOG_PATH}"
 
 echo "Setting Postfix master configuration"
 POSTFIX_DEBUG_ARG=""
@@ -114,6 +117,7 @@ disable_vrfy_command = yes
 strict_rfc821_envelopes = yes
 maillog_file_prefixes = /var, /dev/stdout, /data/postfix/
 maillog_file = ${POSTFIX_LOG_PATH}
+maillog_file_permissions = 0640
 EOL
 
 if [ -n "$SMTPD_MILTERS" ]; then

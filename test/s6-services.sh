@@ -30,3 +30,9 @@ done
 
 curl -fsS -o /dev/null http://127.0.0.1:8000/login
 postfix status
+
+# The scheduler needs read access both at startup and after log rotation.
+gosu anonaddy test -r "$(postconf -h maillog_file)"
+test "$(postconf -h maillog_file_permissions)" = 0640
+test -g /data/postfix
+test "$(stat -c %G /data/postfix)" = anonaddy
