@@ -30,6 +30,15 @@ done
 
 curl -fsS -o /dev/null http://127.0.0.1:8000/login
 postfix status
+# The setgid Postfix helpers still need to traverse the queue path.
+s6-setuidgid "${PUID}:${PGID}" postqueue -p >/dev/null
+
+for file in /var/www/anonaddy/.env /var/www/anonaddy/bootstrap/cache/config.php; do
+  test "$(stat -c %a "$file")" = 600
+  gosu anonaddy test -r "$file"
+  gosu postfix test ! -r "$file"
+  gosu rspamd test ! -r "$file"
+done
 
 # The scheduler needs read access both at startup and after log rotation.
 gosu anonaddy test -r "$(postconf -h maillog_file)"

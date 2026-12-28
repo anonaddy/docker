@@ -62,12 +62,14 @@ use_esld = true;
 sign_authenticated = false;
 EOL
 
-echo "Copying and moving keys for shared domains"
+echo "Installing keys for shared domains"
+chown -R rspamd:rspamd /var/lib/rspamd
+gosu rspamd mkdir -p /var/lib/rspamd/dkim
 for file in /data/dkim/*.private; do
-    cp "$file" "${file%.*}.${ANONADDY_DKIM_SELECTOR}.key"
+  domain=${file##*/}
+  gosu rspamd sh -c 'umask 077; cat > "$1"' sh \
+    "/var/lib/rspamd/dkim/${domain%.private}.${ANONADDY_DKIM_SELECTOR}.key" < "$file"
 done
-mkdir -p /var/lib/rspamd/dkim
-mv /data/dkim/*.key /var/lib/rspamd/dkim/
 
 echo "Setting Rspamd arc.conf"
 cp /etc/rspamd/local.d/dkim_signing.conf /etc/rspamd/local.d/arc.conf

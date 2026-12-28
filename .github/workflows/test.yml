@@ -36,6 +36,11 @@ jobs:
         env:
           DEFAULT_TAG: ${{ env.BUILD_TAG }}
       -
+        name: Check startup permissions
+        run: |
+          docker run --rm -i --network none --env-file test/addy.env \
+            --entrypoint sh "$BUILD_TAG" -s < test/startup-permissions.sh
+      -
         name: Check Postfix header handling
         run: |
           for enabled in false true; do

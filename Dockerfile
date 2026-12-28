@@ -106,7 +106,7 @@ RUN apk --no-cache add -t build-dependencies \
   && chown -R anonaddy:anonaddy /var/www/anonaddy \
   && npm ci --ignore-scripts --no-audit --no-fund \
   && APP_URL=https://addy-sh.test npm run production \
-  && chown -R nobody:nogroup /var/www/anonaddy \
+  && chown -R root:root /var/www/anonaddy \
   && apk del build-dependencies \
   && rm -rf /root/.composer \
     /root/.config \

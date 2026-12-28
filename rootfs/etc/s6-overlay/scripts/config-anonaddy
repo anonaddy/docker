@@ -31,6 +31,7 @@ dotenv_entry() {
 }
 
 echo "Creating env file"
+install -m 0600 /dev/null /var/www/anonaddy/.env
 {
   dotenv_entry "APP_NAME" "$APP_NAME"
   dotenv_entry "APP_ENV" "production"
