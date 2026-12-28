@@ -145,14 +145,17 @@ group "headers" {
 }
 EOL
 
-if [ -n "$RSPAMD_WEB_PASSWORD" ]; then
-  echo "Setting Rspamd worker-controller.inc"
-  cat >/etc/rspamd/local.d/worker-controller.inc <<EOL
+echo "Setting Rspamd worker-controller.inc"
+controller_conf=/etc/rspamd/local.d/worker-controller.inc
+if [ -n "$RSPAMD_WEB_PASSWORD" ] && [ "$RSPAMD_WEB_PASSWORD" != null ]; then
+  cat > "$controller_conf" <<EOL
 bind_socket = "*:11334";
 secure_ip = "${RSPAMD_SECURE_IP}";
 password = "${RSPAMD_WEB_PASSWORD}";
 enable_password = "${RSPAMD_WEB_PASSWORD}";
 EOL
+else
+  echo 'bind_socket = "127.0.0.1:11334";' > "$controller_conf"
 fi
 
 echo "Setting Rspamd dmarc.conf and actions.conf"

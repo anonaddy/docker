@@ -40,3 +40,30 @@ if RSPAMD_MODE=invalid /etc/s6-overlay/scripts/config-rspamd; then
   exit 1
 fi
 RSPAMD_ENABLE=false RSPAMD_MODE=invalid /etc/s6-overlay/scripts/config-rspamd
+
+check_controller() {
+  /etc/s6-overlay/scripts/config-rspamd
+  /etc/s6-overlay/scripts/init-rspamd
+  rspamadm configtest
+  rspamadm configdump -j | php -d zend.assertions=1 -d assert.exception=1 -r '
+    $config = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+    [$controller] = array_column($config["worker"], "controller");
+    assert($controller["bind_socket"] === $argv[1]);
+    if ($argv[1] === "*:11334") {
+        assert($controller["password"] === getenv("test_password"));
+        assert($controller["enable_password"] === getenv("test_password"));
+    } else {
+        assert(($controller["password"] ?? null) !== getenv("test_password"));
+        assert(!isset($controller["enable_password"]));
+    }
+  ' "$1"
+}
+
+unset RSPAMD_WEB_PASSWORD RSPAMD_WEB_PASSWORD_FILE
+export test_password='test-controller-password'
+check_controller '127.0.0.1:11334'
+RSPAMD_WEB_PASSWORD="$test_password" check_controller '*:11334'
+printf '%s\n' "$test_password" >/tmp/controller-password
+RSPAMD_WEB_PASSWORD_FILE=/tmp/controller-password check_controller '*:11334'
+# Reconfiguring the same container must clear the old remote credentials.
+RSPAMD_WEB_PASSWORD=null check_controller '127.0.0.1:11334'
