@@ -67,7 +67,7 @@ echo "Creating env file"
   dotenv_entry "MAIL_FROM_ADDRESS" "$MAIL_FROM_ADDRESS"
   dotenv_entry "MAIL_DRIVER" "smtp"
   dotenv_entry "MAIL_HOST" "127.0.0.1"
-  dotenv_entry "MAIL_PORT" "25"
+  dotenv_entry "MAIL_PORT" "10025"
   dotenv_entry "MAIL_ENCRYPTION" "$MAIL_ENCRYPTION"
 
   printf '\n'

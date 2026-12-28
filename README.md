@@ -232,6 +232,16 @@ linux/arm64
 * `11334`: HTTP port (rspamd web dashboard)
 * `25`: SMTP port (postfix)
 
+> [!IMPORTANT]
+> On port 25, Postfix strips incoming addy.io DMARC, authentication results,
+> spam and quarantine headers before passing mail to the configured milter.
+> This also applies to headers supplied by an upstream relay. The application
+> submits forwarded mail on `127.0.0.1:10025` to preserve its own headers.
+>
+> If you set `MAIL_PORT` in `/data/.env` for local submission, use `10025`.
+> If you override `MAIL_HOST` for an external relay, set `MAIL_PORT` to that
+> relay's port. Reserve loopback port 10025 if you use host networking.
+
 ## Usage
 
 ### Docker Compose

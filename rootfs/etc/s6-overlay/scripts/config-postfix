@@ -19,8 +19,11 @@ POSTFIX_DEBUG_ARG=""
 if [ "$POSTFIX_DEBUG" = "true" ]; then
   POSTFIX_DEBUG_ARG=" -v"
 fi
-sed -i "s|^smtp.*inet.*|25 inet n - - - - smtpd${POSTFIX_DEBUG_ARG}|g" /etc/postfix/master.cf
+sed -i "s|^smtp.*inet.*|25 inet n - - - - smtpd${POSTFIX_DEBUG_ARG} -o cleanup_service_name=inbound-cleanup|g" /etc/postfix/master.cf
 cat >>/etc/postfix/master.cf <<EOL
+# AnonAddy submits forwarded mail with its own headers through normal cleanup.
+127.0.0.1:10025 inet n - - - - smtpd${POSTFIX_DEBUG_ARG}
+
 anonaddy unix - n n - - pipe
   flags=F user=anonaddy argv=php /var/www/anonaddy/artisan anonaddy:receive-email --sender=\${sender} --recipient=\${recipient} --local_part=\${user} --extension=\${extension} --domain=\${domain} --size=\${size}
 
@@ -285,6 +288,20 @@ fi
 if [ -f "/data/postfix-main.alt.cf" ]; then
   cat "/data/postfix-main.alt.cf" > /etc/postfix/main.cf
 fi
+
+# Strip untrusted control headers before milters run, even without Rspamd.
+# Preserve existing checks without applying the new rule to attached messages.
+master_header_checks() {
+  # Escape literal dollars because Postfix expands master.cf overrides again.
+  postconf -xh "$1" | sed 's/[$]/&&/g'
+}
+
+cat >>/etc/postfix/master.cf <<EOL
+inbound-cleanup unix n - n - 0 cleanup
+  -o { header_checks = regexp:{{ /^X-AnonAddy-(Dmarc-Allow|Authentication-Results|Spam|Should-Quarantine|Quarantine-Reason)[[:blank:]]*:/ IGNORE }} $(master_header_checks header_checks) }
+  -o { mime_header_checks = $(master_header_checks mime_header_checks) }
+  -o { nested_header_checks = $(master_header_checks nested_header_checks) }
+EOL
 
 echo "Display Postfix config"
 postconf | sed -e 's/^/[postfix-config] /'
