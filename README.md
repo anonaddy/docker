@@ -44,6 +44,7 @@ ___
   * [Background jobs](#background-jobs)
   * [Override Postfix main configuration](#override-postfix-main-configuration)
   * [Spamhaus DQS configuration](#spamhaus-dqs-configuration)
+  * [Rspamd filtering modes](#rspamd-filtering-modes)
 * [Contributing](#contributing)
 * [License](#license)
 
@@ -193,6 +194,7 @@ linux/arm64
 ### RSPAMD
 
 * `RSPAMD_ENABLE`: Enable Rspamd service. (default `false`)
+* `RSPAMD_MODE`: [Spam filtering policy](#rspamd-filtering-modes) (default `enforce`)
 * `RSPAMD_WEB_PASSWORD`: Rspamd web password (default `null`)
 * `RSPAMD_SECURE_IP`: Bypass password for IPs in this CIDR. `0.0.0.0/0` to disable password (default `127.0.0.1/32`)
 * `RSPAMD_NO_LOCAL_ADDRS`: Disable Rspamd local networks (default `false`)
@@ -362,6 +364,27 @@ from=<sender@example.com> to=<recipient@example.com> proto=ESMTP helo=<icinga2.i
 To fix this issue, you can register a DQS key [here](https://www.spamhaustech.com/dqs/)
 and complete the registration procedure. After you register an account, you can find the DQS key in the "Access" section of
 [this page](https://portal.spamhaustech.com/dqs/).
+
+### Rspamd filtering modes
+
+Set `RSPAMD_ENABLE=true` to enable Rspamd. Choose how it handles suspicious
+mail with `RSPAMD_MODE`.
+
+* `enforce` (default) applies spam and DMARC actions, including automatic
+  quarantine at a score of 15. Only this mode uses `RSPAMD_GREYLIST_ENABLE`.
+* `tag` flags suspected spam for forwarding. At the `add_header` threshold
+  (6 by default), Rspamd adds `X-AnonAddy-Spam: Yes`. To make the flag visible
+  in your inbox, choose a banner or subject prefix in addy.io under
+  **Settings > General > Spam / DMARC Warning**.
+* `observe` records scores without adding a spam flag.
+
+Both `tag` and `observe` disable greylisting, score-based rejection and
+automatic quarantine. DMARC failures can still trigger a warning, but the
+sender's DMARC policy no longer forces rejection or spam marking.
+
+All modes retain DKIM and ARC signing and the DMARC check required for alias
+replies and sending. Explicit sender blocks, user rules and Postfix restrictions
+still apply. An unsupported mode stops startup when Rspamd is enabled.
 
 ## Contributing
 
