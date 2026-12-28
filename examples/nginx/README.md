@@ -20,6 +20,7 @@ let's encrypt and dhparam certs.
 
 ## Rspamd web ui
 
-This nginx configuration supports rspamd web ui out of the box. if you choose
-to not run rspamd, make sure to remove the `RSPAMD_ENABLE` variable in
-`addy.env` and remove the proxy block in `nginx/templates/default.conf.template`.
+Set a unique `RSPAMD_WEB_PASSWORD` in `addy.env` to make the dashboard
+available through nginx. Leave it empty to keep the controller on loopback.
+If you disable Rspamd entirely, remove the `/rspamd` proxy block from
+`nginx/templates/default.conf.template`.
