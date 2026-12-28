@@ -36,6 +36,14 @@ jobs:
         env:
           DEFAULT_TAG: ${{ env.BUILD_TAG }}
       -
+        name: Check Postfix header handling
+        run: |
+          for enabled in false true; do
+            docker run --rm --network none --env-file test/addy.env \
+              -e RSPAMD_ENABLE="$enabled" -e POSTFIX_STRIP_SENDER_HEADER="$enabled" \
+              -v "$PWD/test/postfix-headers.sh:/test.sh:ro" --entrypoint sh "$BUILD_TAG" /test.sh
+          done
+      -
         name: Generate DKIM private key
         run: |
           docker compose run --rm gen-dkim
