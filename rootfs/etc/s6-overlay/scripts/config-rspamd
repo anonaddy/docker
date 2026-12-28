@@ -147,15 +147,22 @@ EOL
 
 echo "Setting Rspamd worker-controller.inc"
 controller_conf=/etc/rspamd/local.d/worker-controller.inc
+install -m 600 -o rspamd -g rspamd /dev/null "$controller_conf"
+echo 'allow_file_and_shm_inputs = false;' > "$controller_conf"
 if [ -n "$RSPAMD_WEB_PASSWORD" ] && [ "$RSPAMD_WEB_PASSWORD" != null ]; then
-  cat > "$controller_conf" <<EOL
+  # Quote the credential as a UCL string, including literal dollar signs.
+  password=$(php -r '
+    $quoted = json_encode(getenv("RSPAMD_WEB_PASSWORD"), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    echo str_replace("$", "\\u0024", $quoted);
+  ')
+  cat >> "$controller_conf" <<EOL
 bind_socket = "*:11334";
 secure_ip = "${RSPAMD_SECURE_IP}";
-password = "${RSPAMD_WEB_PASSWORD}";
-enable_password = "${RSPAMD_WEB_PASSWORD}";
+password = ${password};
+enable_password = ${password};
 EOL
 else
-  echo 'bind_socket = "127.0.0.1:11334";' > "$controller_conf"
+  echo 'bind_socket = "127.0.0.1:11334";' >> "$controller_conf"
 fi
 
 echo "Setting Rspamd dmarc.conf and actions.conf"
