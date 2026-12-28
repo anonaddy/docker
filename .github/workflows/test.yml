@@ -44,6 +44,11 @@ jobs:
               -v "$PWD/test/postfix-headers.sh:/test.sh:ro" --entrypoint sh "$BUILD_TAG" /test.sh
           done
       -
+        name: Check Rspamd policies
+        run: |
+          docker run --rm -i --network none --env-file test/addy.env \
+            --entrypoint sh "$BUILD_TAG" -s < test/rspamd.sh
+      -
         name: Generate DKIM private key
         run: |
           docker compose run --rm gen-dkim

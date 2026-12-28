@@ -8,6 +8,23 @@ if [ "$RSPAMD_ENABLE" != "true" ]; then
   exit 0
 fi
 
+case "$RSPAMD_MODE" in
+  enforce)
+    milter_headers='"authentication-results", "remove-headers", "spam-header", "add_dmarc_allow_header", "add_should_quarantine_header"'
+    ;;
+  tag)
+    milter_headers='"authentication-results", "remove-headers", "spam-header", "add_dmarc_allow_header"'
+    ;;
+  observe)
+    milter_headers='"authentication-results", "remove-headers", "add_dmarc_allow_header"'
+    ;;
+  *)
+    echo >&2 "ERROR: RSPAMD_MODE must be enforce, tag or observe"
+    exit 1
+    ;;
+esac
+echo "Rspamd mode: $RSPAMD_MODE"
+
 echo "Determining shared domains"
 CHECK_DOMAINS="${ANONADDY_ALL_DOMAINS}"
 if [[ "${CHECK_DOMAINS}" != *"${ANONADDY_DOMAIN}"* ]]; then
@@ -93,7 +110,7 @@ password = "${REDIS_PASSWORD}";
 read_servers = "${REDIS_HOST}";
 EOL
 
-if [ "$RSPAMD_GREYLIST_ENABLE" = true ]; then
+if [ "$RSPAMD_MODE" = enforce ] && [ "$RSPAMD_GREYLIST_ENABLE" = true ]; then
   echo "Setting Rspamd greylist.conf"
   cat >/etc/rspamd/local.d/greylist.conf <<EOL
 servers = "${REDIS_HOST}:${REDIS_PORT}";
@@ -138,22 +155,36 @@ enable_password = "${RSPAMD_WEB_PASSWORD}";
 EOL
 fi
 
-echo "Setting Rspamd dmarc.conf"
-cat >/etc/rspamd/local.d/dmarc.conf <<EOL
+echo "Setting Rspamd dmarc.conf and actions.conf"
+if [ "$RSPAMD_MODE" = enforce ]; then
+  cat >/etc/rspamd/local.d/dmarc.conf <<EOL
 actions = {
   quarantine = "add_header";
   reject = "reject";
 }
 EOL
 
-echo "Setting Rspamd actions.conf"
-cat >/etc/rspamd/local.d/actions.conf <<EOL
+  cat >/etc/rspamd/local.d/actions.conf <<EOL
 reject = 500;
 EOL
 
+else
+  # Evaluate DMARC for alias replies without forcing an SMTP disposition.
+  echo 'actions = {};' >/etc/rspamd/local.d/dmarc.conf
+  cat >/etc/rspamd/local.d/actions.conf <<EOL
+reject = null;
+greylist = null;
+rewrite_subject = null;
+EOL
+  # Tag mode keeps Rspamd's add_header threshold.
+  if [ "$RSPAMD_MODE" = observe ]; then
+    echo 'add_header = null;' >>/etc/rspamd/local.d/actions.conf
+  fi
+fi
+
 echo "Setting Rspamd milter_headers.conf"
 cat >/etc/rspamd/local.d/milter_headers.conf <<EOL
-use = ["authentication-results", "remove-headers", "spam-header", "add_dmarc_allow_header", "add_should_quarantine_header"];
+use = [${milter_headers}];
 
 routines {
   remove-headers {
