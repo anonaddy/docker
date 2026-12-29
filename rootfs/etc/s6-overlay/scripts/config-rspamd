@@ -153,6 +153,22 @@ group "headers" {
 }
 EOL
 
+echo "Setting Rspamd settings.conf"
+cat >/etc/rspamd/local.d/settings.conf <<'EOL'
+# Match the submission listener's milter macro, never a message header.
+anonaddy_outbound {
+  ip = "127.0.0.1";
+  request_header {
+    "MTA-Name" = "/^anonaddy-submission$/";
+  }
+  apply {
+    # Keep ARC verification and its results when extending an existing chain.
+    groups_enabled = ["arc"];
+    symbols_enabled = ["DKIM_SIGNED"];
+  }
+}
+EOL
+
 echo "Setting Rspamd worker-controller.inc"
 controller_conf=/etc/rspamd/local.d/worker-controller.inc
 install -m 600 -o rspamd -g rspamd /dev/null "$controller_conf"

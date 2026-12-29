@@ -377,8 +377,8 @@ and complete the registration procedure. After you register an account, you can 
 
 ### Rspamd filtering modes
 
-Set `RSPAMD_ENABLE=true` to enable Rspamd. Choose how it handles suspicious
-mail with `RSPAMD_MODE`.
+Set `RSPAMD_ENABLE=true` to enable Rspamd. `RSPAMD_MODE` controls how it
+handles suspicious mail received on port 25.
 
 * `enforce` (default) applies spam and DMARC actions, including automatic
   quarantine at a score of 15. Only this mode uses `RSPAMD_GREYLIST_ENABLE`.
@@ -392,9 +392,13 @@ Both `tag` and `observe` disable greylisting, score-based rejection and
 automatic quarantine. DMARC failures can still trigger a warning, but the
 sender's DMARC policy no longer forces rejection or spam marking.
 
-All modes retain DKIM and ARC signing and the DMARC check required for alias
-replies and sending. Explicit sender blocks, user rules and Postfix restrictions
-still apply. An unsupported mode stops startup when Rspamd is enabled.
+All modes retain the inbound DMARC check required for alias replies and
+sending. Explicit sender blocks, user rules and Postfix restrictions still
+apply. An unsupported mode stops startup when Rspamd is enabled.
+
+When addy.io submits mail on `127.0.0.1:10025`, the bundled Rspamd skips
+spam filtering while keeping DKIM and ARC signing where configured. These
+submissions still appear in the scan history.
 
 ## Contributing
 
