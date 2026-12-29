@@ -3,6 +3,8 @@ set -eu
 
 # Run in a disposable container. Leave the first mode unset to test the default.
 export REDIS_HOST=127.0.0.1
+# An empty state volume may start out owned by root.
+chown root:root /var/lib/rspamd
 unset RSPAMD_MODE
 for mode in default tag observe enforce; do
   if [ "$mode" != default ]; then

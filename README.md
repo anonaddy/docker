@@ -224,9 +224,12 @@ linux/arm64
 * `/data`: Contains storage
 
 > [!WARNING]
-> Note that the volume should be owned by the user/group with the specified
-> `PUID` and `PGID`. If you don't give the volume correct permissions, the
-> container may not start.
+> Startup takes root ownership of `/data`, `/data/dkim` and `/data/postfix`,
+> including on bind mounts. Use a dedicated volume. The application owns
+> `/data/storage`, `/data/config` and `/data/.gnupg` using `PUID` and `PGID`.
+>
+> Overrides at `/data/.env` and `/data/postfix-main.alt.cf` must be root-owned
+> regular files without group or other write access. Symlinks are rejected.
 
 ## Ports
 
@@ -318,7 +321,8 @@ Keys will be stored in `/data/.gnupg` folder.
 ### Define additional env vars
 
 You can define additional environment variables that will be used by the app
-by creating a file named `.env` in `/data`.
+by creating a root-owned file named `.env` in `/data`. See the
+[volume permissions](#volumes).
 
 ### Background jobs
 
@@ -344,8 +348,8 @@ retried with `anonaddy queue:retry <id>`.
 
 In some cases you may want to override the default Postfix main configuration
 to fit your infrastructure. To do so, you can create a file named
-`postfix-main.alt.cf` in `/data` and it will be used instead of the generated
-configuration. **Use at your own risk**.
+`postfix-main.alt.cf` in `/data` with the [volume permissions](#volumes) above.
+This replaces the generated configuration. **Use at your own risk**.
 
 > [!WARNING]
 > Container has to be restarted to propagate changes
