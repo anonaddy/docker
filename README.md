@@ -119,7 +119,7 @@ linux/arm64
 * `ANONADDY_BANDWIDTH_LIMIT_ENABLED`: If set to false this will disable the monthly bandwidth enforcement (default `true`)
 * `ANONADDY_NEW_ALIAS_LIMIT`: Number of new aliases a user can create each hour (default `10`)
 * `ANONADDY_ADDITIONAL_USERNAME_LIMIT`: Number of additional usernames a user can add to their account (default `10`)
-* `ANONADDY_SIGNING_KEY_FINGERPRINT`: GPG key used to sign forwarded emails. Should be the same as your mail from email address
+* `ANONADDY_SIGNING_KEY_FINGERPRINT`: Fingerprint of the [GPG key](#generate-gpg-key) used to sign forwarded emails.
 * `ANONADDY_DKIM_SIGNING_KEY`: Path to the private DKIM signing key to be used to sign emails for custom domains.
 * `ANONADDY_DKIM_SELECTOR`: Selector for the current DKIM signing key (default `default`)
 
@@ -315,14 +315,24 @@ The keypair will be available in `/data/dkim`.
 
 ### Generate GPG key
 
-If you don't have an existing GPG key, you can generate a new GPG key with the
-following command:
+To sign forwarded emails without a passphrase prompt, generate a dedicated
+signing key in the running container. Replace `addy@example.com` in both
+commands with your `MAIL_FROM_ADDRESS`.
+
+> [!WARNING]
+> The private key is stored without a passphrase in `/data/.gnupg`. Anyone
+> who can read it can sign messages as you. Restrict access to the data
+> volume and its backups.
 
 ```console
-docker compose exec --user anonaddy addy gpg --full-gen-key
+docker compose exec -T --user anonaddy addy gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'addy.io <addy@example.com>' default sign
+docker compose exec -T --user anonaddy addy gpg --list-secret-keys addy@example.com
 ```
 
-Keys will be stored in `/data/.gnupg` folder.
+Copy the full fingerprint shown below the `sec` line into
+`ANONADDY_SIGNING_KEY_FINGERPRINT` in `addy.env`, then run
+`docker compose up -d addy` to apply the change. Renew or replace the key
+before the expiration date shown on the `sec` line.
 
 ### Define additional env vars
 
