@@ -10,6 +10,12 @@ if [ "$RSPAMD_ENABLE" = true ]; then
 fi
 /etc/s6-overlay/scripts/config-anonaddy
 /etc/s6-overlay/scripts/config-postfix >/dev/null
+helo="permit_mynetworks, permit_sasl_authenticated, reject_invalid_helo_hostname, reject_non_fqdn_helo_hostname"
+if [ "${POSTFIX_REJECT_UNKNOWN_HELO_HOSTNAME:-true}" = true ]; then
+  helo="$helo, reject_unknown_helo_hostname"
+fi
+test "$(postconf -h smtpd_helo_restrictions)" = "$helo"
+
 listeners=$(postconf -M | awk '$2 == "inet" && $1 ~ /(^|:)10025$/ { print $1 }')
 if [ "$listeners" != "127.0.0.1:10025" ]; then
   echo "Expected only 127.0.0.1:10025 for app submission, found: ${listeners:-none}" >&2

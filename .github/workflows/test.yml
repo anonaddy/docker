@@ -41,11 +41,12 @@ jobs:
           docker run --rm -i --network none --env-file test/addy.env \
             --entrypoint sh "$BUILD_TAG" -s < test/startup-permissions.sh
       -
-        name: Check Postfix header handling
+        name: Check Postfix HELO restrictions and header handling
         run: |
           for enabled in false true; do
             docker run --rm --network none --env-file test/addy.env \
               -e RSPAMD_ENABLE="$enabled" -e POSTFIX_STRIP_SENDER_HEADER="$enabled" \
+              -e POSTFIX_REJECT_UNKNOWN_HELO_HOSTNAME="$enabled" \
               -v "$PWD/test/postfix-headers.sh:/test.sh:ro" --entrypoint sh "$BUILD_TAG" /test.sh
           done
       -
