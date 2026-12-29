@@ -43,7 +43,8 @@ if (is_writable('/data') || !is_writable('/data/storage')) {
 return ['queue' => ['default' => 'redis']];
 PHP
 "$scripts/runtime-bundles"
-test -f /etc/s6-overlay/s6-rc.d/user/contents.d/queue
+test ! -d /etc/s6-overlay/s6-rc.d/user
+test -f /etc/s6-overlay/user-bundles.d/user/contents.d/queue
 
 expect_rejection() {
   if "$scripts/fix-perms"; then
