@@ -52,6 +52,12 @@ else
   ZEN_DOMAIN="${POSTFIX_SPAMHAUS_DQS_KEY}.zen.dq.spamhaus.net"
 fi
 
+POSTFIX_REJECT_UNKNOWN_HELO_HOSTNAME_RESTRICTION=""
+if [ "$POSTFIX_REJECT_UNKNOWN_HELO_HOSTNAME" = "true" ]; then
+  POSTFIX_REJECT_UNKNOWN_HELO_HOSTNAME_RESTRICTION=$',
+    reject_unknown_helo_hostname'
+fi
+
 POSTFIX_REJECT_UNKNOWN_REVERSE_CLIENT_HOSTNAME_RESTRICTION=""
 if [ "$POSTFIX_REJECT_UNKNOWN_REVERSE_CLIENT_HOSTNAME" = "true" ]; then
   POSTFIX_REJECT_UNKNOWN_REVERSE_CLIENT_HOSTNAME_RESTRICTION=$',
@@ -93,8 +99,7 @@ smtpd_helo_restrictions =
     permit_mynetworks,
     permit_sasl_authenticated,
     reject_invalid_helo_hostname,
-    reject_non_fqdn_helo_hostname,
-    reject_unknown_helo_hostname
+    reject_non_fqdn_helo_hostname${POSTFIX_REJECT_UNKNOWN_HELO_HOSTNAME_RESTRICTION}
 
 smtpd_sender_restrictions =
     permit_mynetworks,
