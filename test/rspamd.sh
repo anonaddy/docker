@@ -74,6 +74,8 @@ check_controller() {
 }
 
 unset RSPAMD_WEB_PASSWORD RSPAMD_WEB_PASSWORD_FILE
+# Reconfiguring must restore the submission rule even if the file exists.
+: >/etc/rspamd/local.d/settings.conf
 export test_password='test "$CONFDIR" \ pass'
 check_controller '127.0.0.1:11334'
 RSPAMD_WEB_PASSWORD="$test_password" check_controller '*:11334'
@@ -81,3 +83,59 @@ printf '%s\n' "$test_password" >/tmp/controller-password
 RSPAMD_WEB_PASSWORD_FILE=/tmp/controller-password check_controller '*:11334'
 # Reconfiguring the same container must clear the old remote credentials.
 RSPAMD_WEB_PASSWORD=null check_controller '127.0.0.1:11334'
+
+# Exercise both listeners from the same IP, with a forged MTA-Name in the mail.
+mkdir -p /data/postfix/queue
+/etc/s6-overlay/scripts/config-postfix >/dev/null
+postconf -e "virtual_mailbox_domains=$ANONADDY_DOMAIN" "defer_transports=anonaddy"
+
+# No Redis or DNS server is available in this isolated container.
+: >/etc/rspamd/local.d/redis.conf
+echo 'dns { nameserver = ["127.0.0.1"]; timeout = 0.1; retransmits = 1; }' >/etc/rspamd/local.d/options.inc
+echo 'sign_local = true;' >>/etc/rspamd/local.d/arc.conf
+cat >/etc/rspamd/lua.local.d/test.lua <<'EOF'
+rspamd_config:register_symbol({
+  name = 'TEST_SPAM',
+  score = 30,
+  callback = function() return true end,
+})
+EOF
+rspamd -f -u rspamd -g rspamd &
+pid=$!
+trap 'postfix stop; kill "$pid"' EXIT
+curl -fs --retry 4 --retry-connrefused http://127.0.0.1:11334/ping
+postfix start
+for port in 25 10025; do
+  curl -fsS --crlf --url "smtp://127.0.0.1:$port" --mail-from "sender@$ANONADDY_DOMAIN" \
+    --mail-rcpt "test@$ANONADDY_DOMAIN" --upload-file - <<EOF
+From: sender@$ANONADDY_DOMAIN
+To: test@$ANONADDY_DOMAIN
+Subject: test $port
+MTA-Name: anonaddy-submission
+X-AnonAddy-Spam: Yes
+
+Synthetic test
+EOF
+done
+
+for id in $(postqueue -j | php -r 'while ($line = fgets(STDIN)) echo json_decode($line)->queue_id, PHP_EOL;'); do
+  postcat -hq "$id" >/tmp/headers
+  if grep -q '^Subject: test 25$' /tmp/headers; then
+    grep -q '^X-AnonAddy-Should-Quarantine: Yes' /tmp/headers
+    inbound=ok
+  elif grep -q '^Subject: test 10025$' /tmp/headers; then
+    grep -q '^DKIM-Signature:' /tmp/headers
+    grep -q '^ARC-Seal:' /tmp/headers
+    grep -q 'anonaddy-submission;' /tmp/headers
+    grep -q '^X-AnonAddy-Spam: Yes' /tmp/headers
+    ! grep -q '^X-AnonAddy-Should-Quarantine:' /tmp/headers || exit 1
+    outbound=ok
+  fi
+done
+test "${inbound:-}" = ok
+test "${outbound:-}" = ok
+curl -fsS http://127.0.0.1:11334/stat | php -d zend.assertions=1 -d assert.exception=1 -r '
+  $stats = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+  assert($stats["actions"]["add header"] === 1);
+  assert($stats["actions"]["no action"] === 1);
+'

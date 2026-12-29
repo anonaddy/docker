@@ -21,6 +21,7 @@ sed -i "s|^smtp.*inet.*|25 inet n - - - - smtpd${POSTFIX_DEBUG_ARG} -o cleanup_s
 cat >>/etc/postfix/master.cf <<EOL
 # AnonAddy submits forwarded mail with its own headers through normal cleanup.
 127.0.0.1:10025 inet n - - - - smtpd${POSTFIX_DEBUG_ARG}
+  -o milter_macro_daemon_name=anonaddy-submission
 
 anonaddy unix - n n - - pipe
   flags=F user=anonaddy argv=php /var/www/anonaddy/artisan anonaddy:receive-email --sender=\${sender} --recipient=\${recipient} --local_part=\${user} --extension=\${extension} --domain=\${domain} --size=\${size}
