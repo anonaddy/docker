@@ -25,6 +25,11 @@ case "$RSPAMD_MODE" in
 esac
 echo "Rspamd mode: $RSPAMD_MODE"
 
+if [[ ! "$RSPAMD_HISTORY_ROWS" =~ ^[1-9][0-9]{0,8}$ ]]; then
+  echo >&2 "ERROR: RSPAMD_HISTORY_ROWS must be a positive integer of up to 9 digits"
+  exit 1
+fi
+
 echo "Determining shared domains"
 CHECK_DOMAINS="${ANONADDY_ALL_DOMAINS}"
 if [[ "${CHECK_DOMAINS}" != *"${ANONADDY_DOMAIN}"* ]]; then
@@ -124,6 +129,7 @@ fi
 
   echo "Setting Rspamd history_redis.conf"
   cat >/etc/rspamd/local.d/history_redis.conf <<EOL
+nrows = ${RSPAMD_HISTORY_ROWS};
 subject_privacy = true;
 EOL
 fi

@@ -28,6 +28,7 @@ services:
   addy:
     image: anonaddy/anonaddy:latest
     container_name: addy
+    hostname: anonaddy
     depends_on:
       - db
       - redis
@@ -44,6 +45,7 @@ services:
         protocol: tcp
     volumes:
       - "./data:/data"
+      - "./rspamd:/var/lib/rspamd"
     env_file:
       - "./addy.env"
     environment:

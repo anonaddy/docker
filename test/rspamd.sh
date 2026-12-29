@@ -5,10 +5,11 @@ set -eu
 export REDIS_HOST=127.0.0.1
 # An empty state volume may start out owned by root.
 chown root:root /var/lib/rspamd
-unset RSPAMD_MODE
+unset RSPAMD_MODE RSPAMD_HISTORY_ROWS
 for mode in default tag observe enforce; do
   if [ "$mode" != default ]; then
     export RSPAMD_MODE="$mode"
+    export RSPAMD_HISTORY_ROWS=1000
   fi
   /etc/s6-overlay/scripts/config-rspamd
   rspamadm configtest
@@ -19,6 +20,8 @@ for mode in default tag observe enforce; do
     $actions = $config["actions"];
     $dmarc = $config["dmarc"]["actions"];
     $enforce = in_array($argv[1], ["default", "enforce"]);
+    assert($config["history_redis"]["nrows"] === ($argv[1] === "default" ? 200 : 1000));
+    assert($config["history_redis"]["subject_privacy"] === true);
     assert(in_array("add_dmarc_allow_header", $headers["use"]));
     assert(in_array("add_should_quarantine_header", $headers["use"]) === $enforce);
     assert(in_array("spam-header", $headers["use"]) === ($argv[1] !== "observe"));
@@ -41,7 +44,14 @@ if RSPAMD_MODE=invalid /etc/s6-overlay/scripts/config-rspamd; then
   echo "Invalid Rspamd mode was accepted" >&2
   exit 1
 fi
-RSPAMD_ENABLE=false RSPAMD_MODE=invalid /etc/s6-overlay/scripts/config-rspamd
+
+for rows in 0 -1 1.5 1000000000 '1; subject_privacy = false'; do
+  if RSPAMD_HISTORY_ROWS="$rows" /etc/s6-overlay/scripts/config-rspamd; then
+    echo "Invalid Rspamd history limit was accepted: $rows" >&2
+    exit 1
+  fi
+done
+RSPAMD_ENABLE=false RSPAMD_MODE=invalid RSPAMD_HISTORY_ROWS=0 /etc/s6-overlay/scripts/config-rspamd
 
 check_controller() {
   /etc/s6-overlay/scripts/config-rspamd
