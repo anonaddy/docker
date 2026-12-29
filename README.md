@@ -195,6 +195,7 @@ linux/arm64
 
 * `RSPAMD_ENABLE`: Enable Rspamd service. (default `false`)
 * `RSPAMD_MODE`: [Spam filtering policy](#rspamd-filtering-modes) (default `enforce`)
+* `RSPAMD_HISTORY_ROWS`: Scans kept in Redis, 1 to 999999999 (default `200`).
 * `RSPAMD_WEB_PASSWORD`: Controller password. Setting it makes the controller listen on all container interfaces. An empty value or the legacy value `null` keeps it on container loopback (default).
 * `RSPAMD_SECURE_IP`: When a controller password is configured, allow passwordless access from this trusted CIDR (default `127.0.0.1/32`).
 * `RSPAMD_NO_LOCAL_ADDRS`: Disable Rspamd local networks (default `false`)
@@ -206,6 +207,10 @@ linux/arm64
 > [!NOTE]
 > `RSPAMD_WEB_PASSWORD_FILE` can be used to fill in the value from a file,
 > especially for Docker's secrets feature.
+
+Rspamd uses the container hostname in its Redis history key. Set a stable
+`hostname` as in the [Rspamd example](examples/rspamd/compose.yml) to keep
+history visible across container recreations.
 
 > [!WARNING]
 > DKIM private key must be located in `/data/dkim/${ANONADDY_DOMAIN}.private`.
@@ -222,6 +227,7 @@ linux/arm64
 ## Volumes
 
 * `/data`: Contains storage
+* `/var/lib/rspamd`: Optional storage for Rspamd statistics, throughput graphs and caches. Keep this directory private as it also contains DKIM key copies.
 
 > [!WARNING]
 > Startup takes root ownership of `/data`, `/data/dkim` and `/data/postfix`,
