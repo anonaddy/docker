@@ -196,6 +196,7 @@ linux/arm64
 
 * `RSPAMD_ENABLE`: Enable Rspamd service. (default `false`)
 * `RSPAMD_MODE`: [Spam filtering policy](#rspamd-filtering-modes) (default `enforce`)
+* `RSPAMD_LOG_LEVEL`: Set the log level to `error` (default), `warning`, `notice`, `info`, `silent` or `debug`.
 * `RSPAMD_HISTORY_ROWS`: Scans kept in Redis, 1 to 999999999 (default `200`).
 * `RSPAMD_WEB_PASSWORD`: Controller password. Setting it makes the controller listen on all container interfaces. An empty value or the legacy value `null` keeps it on container loopback (default).
 * `RSPAMD_SECURE_IP`: When a controller password is configured, allow passwordless access from this trusted CIDR (default `127.0.0.1/32`).
