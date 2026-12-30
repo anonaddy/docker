@@ -25,6 +25,14 @@ case "$RSPAMD_MODE" in
 esac
 echo "Rspamd mode: $RSPAMD_MODE"
 
+case "$RSPAMD_LOG_LEVEL" in
+  error|warning|notice|info|silent|debug) ;;
+  *)
+    echo >&2 "ERROR: RSPAMD_LOG_LEVEL must be error, warning, notice, info, silent or debug"
+    exit 1
+    ;;
+esac
+
 if [[ ! "$RSPAMD_HISTORY_ROWS" =~ ^[1-9][0-9]{0,8}$ ]]; then
   echo >&2 "ERROR: RSPAMD_HISTORY_ROWS must be a positive integer of up to 9 digits"
   exit 1
@@ -105,7 +113,7 @@ EOL
 
 echo "Setting Rspamd logging.inc"
 cat >/etc/rspamd/local.d/logging.inc <<EOL
-level = "error";
+level = "${RSPAMD_LOG_LEVEL}";
 debug_modules = [];
 EOL
 
